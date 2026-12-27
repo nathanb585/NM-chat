@@ -103,4 +103,4 @@ window.back=()=>{$("chat").style.display="none";$("home").style.display="block";
 window.send=async()=>{if(!$("text").value.trim())return;
 await addDoc(collection(db,"chats",chatId,"messages"),{text:$("text").value,from:me.uid,time:serverTimestamp()});
 $("text").value="";};
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script></body></html>
