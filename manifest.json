@@ -1,16 +1,11 @@
 {
   "name": "NM Chat",
   "short_name": "NM Chat",
-  "start_url": "./index.html",
+  "start_url": ".",
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#ffcc00",
+  "background_color": "#001a66",
+  "theme_color": "#0057ff",
   "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/5968/5968841.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    {"src": "file_000000000560920e96806ff9e1b7cfb3.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
   ]
 }
