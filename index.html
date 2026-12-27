@@ -2,95 +2,102 @@
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NM Chat</title>
 <style>
-body{font-family:Arial;margin:0;background:#0b141a;color:#fff}
-header{background:#075e54;padding:15px;font-size:22px;font-weight:bold;display:flex;justify-content:space-between}
-input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:0;box-sizing:border-box}
-button{background:#25d366;font-weight:bold}
-.box{padding:20px;max-width:500px;margin:auto}
-.user{background:#1f2c34;padding:15px;margin:8px 0;border-radius:10px}
-#chat{display:none}
-#msgs{height:35vh;overflow:auto;padding:15px}
-.me{background:#005c4b;padding:10px;margin:6px 0 6px auto;border-radius:10px;max-width:75%;width:fit-content}
-.them{background:#1f2c34;padding:10px;margin:6px 0;border-radius:10px;max-width:75%;width:fit-content}
-.row{display:flex;gap:8px;padding:10px}.row button{width:80px}
-small{color:#aaa}
+*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#0b141a;color:#fff}
+header{background:#075e54;padding:14px 16px;font-size:21px;font-weight:bold;display:flex;justify-content:space-between;position:sticky;top:0;z-index:5}
+input,button{padding:13px;border-radius:25px;border:0}
+input{width:100%;background:#1f2c34;color:#fff}
+button{background:#25d366;font-weight:bold;padding:13px 20px}
+.box{padding:18px;max-width:560px;margin:auto}
+.box input,.box button{width:100%;margin:6px 0;border-radius:10px}
+.user{display:flex;gap:12px;align-items:center;background:#111b21;padding:13px;margin:8px 0;border-radius:12px;cursor:pointer}
+.av{width:48px;height:48px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;flex-shrink:0;position:relative}
+.dot{width:13px;height:13px;background:#25d366;border:2px solid #111b21;border-radius:50%;position:absolute;right:0;bottom:0}
+small{color:#8696a0}
+#chat{display:none;flex-direction:column;height:calc(100vh - 54px);max-width:700px;margin:auto}
+#chatHead{display:flex;gap:10px;align-items:center;padding:10px;background:#1f2c34}
+#chatHead button{padding:8px 14px}
+#msgs{flex:1;overflow:auto;padding:14px;background:#0b141a}
+.me,.them{padding:9px 12px;margin:6px 0;border-radius:10px;max-width:78%;width:fit-content;word-break:break-word}
+.me{background:#005c4b;margin-left:auto}.them{background:#1f2c34}
+.time{font-size:11px;color:#aebac1;text-align:right;margin-top:3px}
+.row{display:flex;gap:8px;padding:10px;background:#1f2c34}
+.row button{border-radius:50%;width:50px;height:50px;padding:0;font-size:19px}
 </style></head><body>
 <header><span>💬 NM Chat</span><span id="out" style="font-size:15px"></span></header>
 
-<div id="auth" class="box">
-<h2>Welcome</h2>
+<div id="auth" class="box"><h2>Welcome to NM Chat</h2>
 <input id="name" placeholder="Your name (for sign up)">
 <input id="email" placeholder="Email">
 <input id="pass" type="password" placeholder="Password">
 <button onclick="signup()">Create account</button>
-<button onclick="login()">Login</button>
-<p id="err"></p>
-</div>
+<button onclick="login()">Login</button><p id="err"></p></div>
 
 <div id="home" class="box" style="display:none">
 <h3 id="hi"></h3>
-<input id="search" placeholder="🔍 Search people by name..." oninput="loadUsers()">
-<div id="users"></div>
-</div>
+<input id="search" placeholder="🔍 Search people..." oninput="loadUsers()">
+<div id="users"></div></div>
 
 <div id="chat">
-<div class="box"><button onclick="back()">← Back</button><h3 id="who"></h3></div>
+<div id="chatHead"><button onclick="back()">←</button><div class="av" id="av">?</div>
+<div><b id="who"></b><br><small id="status"></small></div></div>
 <div id="msgs"></div>
-<div class="row"><input id="text" placeholder="Type message..."><button onclick="send()">Send</button></div>
-</div>
+<div class="row"><input id="text" placeholder="Message" oninput="typing()" onkeydown="if(event.key=='Enter')send()">
+<button onclick="send()">➤</button></div></div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,doc,setDoc,getDoc,collection,getDocs,addDoc,query,orderBy,onSnapshot,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
 const firebaseConfig={apiKey:"AIzaSyD2WO6Fxs4LKaJFiBdUBDsilE49V_P2oX4",authDomain:"nm-chat-835e1.firebaseapp.com",projectId:"nm-chat-835e1",storageBucket:"nm-chat-835e1.firebasestorage.app",messagingSenderId:"634809480739",appId:"1:634809480739:web:9f143a4ae38959574f2396"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-let me=null,chatId=null,unsub=null;
-const $=id=>document.getElementById(id);
-
-window.signup=async()=>{try{
-let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);
-await setDoc(doc(db,"users",r.user.uid),{name:$("name").value||"NM User",email:$("email").value});
-}catch(e){$("err").innerText=e.message}};
+let me=null,chatId=null,other=null,unsub=null,unsub2=null,usersCache={};
+const $=id=>document.getElementById(id),esc=s=>s.replace(/</g,"&lt;");
+window.signup=async()=>{try{let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);
+await setDoc(doc(db,"users",r.user.uid),{name:$("name").value||"NM User",email:$("email").value,lastSeen:Date.now()})}catch(e){$("err").innerText=e.message}};
 window.login=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("pass").value)}catch(e){$("err").innerText=e.message}};
-
+window.logout=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
-if(!u){$("auth").style.display="block";$("home").style.display="none";$("out").innerText="";return}
-me=u;
-let s=await getDoc(doc(db,"users",u.uid));
-if(!s.exists())await setDoc(doc(db,"users",u.uid),{name:u.email.split("@")[0],email:u.email});
+if(!u){$("auth").style.display="block";$("home").style.display="none";$("chat").style.display="none";$("out").innerText="";return}
+me=u;let s=await getDoc(doc(db,"users",u.uid));
+if(!s.exists())await setDoc(doc(db,"users",u.uid),{name:u.email.split("@")[0],email:u.email,lastSeen:Date.now()});
 $("auth").style.display="none";$("home").style.display="block";
 $("hi").innerText="Hi, "+(s.data()?.name||u.email);
 $("out").innerHTML='<a href="#" onclick="logout()" style="color:#fff">Logout</a>';
-loadUsers();
+setInterval(()=>setDoc(doc(db,"users",me.uid),{lastSeen:Date.now()},{merge:true}),20000);
+setDoc(doc(db,"users",me.uid),{lastSeen:Date.now()},{merge:true});
+loadUsers();setInterval(loadUsers,30000);
 });
-window.logout=()=>signOut(auth);
-
 window.loadUsers=async()=>{
+if(!me||$("home").style.display=="none")return;
 let q=$("search").value.toLowerCase(),html="";
 let snap=await getDocs(collection(db,"users"));
-snap.forEach(d=>{let u=d.data();
-if(d.id!==me.uid && u.name.toLowerCase().includes(q))
-html+=`<div class="user" onclick="openChat('${d.id}','${u.name}')">👤 <b>${u.name}</b><br><small>${u.email}</small></div>`});
+snap.forEach(d=>{let u=d.data();usersCache[d.id]=u;
+if(d.id!==me.uid&&u.name.toLowerCase().includes(q)){
+let on=Date.now()-(u.lastSeen||0)<120000;
+html+=`<div class="user" onclick="openChat('${d.id}')"><div class="av">${esc(u.name[0].toUpperCase())}${on?'<div class="dot"></div>':''}</div><div><b>${esc(u.name)}</b><br><small>${on?'🟢 online':u.email}</small></div></div>`}});
 $("users").innerHTML=html||"<p>No people found. Tell a friend to sign up!</p>";
 };
-
-window.openChat=(uid,name)=>{
-chatId=[me.uid,uid].sort().join("_");
-$("home").style.display="none";$("chat").style.display="block";$("who").innerText=name;
-if(unsub)unsub();
+window.openChat=uid=>{
+other=uid;chatId=[me.uid,uid].sort().join("_");
+let u=usersCache[uid];
+$("home").style.display="none";$("chat").style.display="flex";
+$("who").innerText=u.name;$("av").innerText=u.name[0].toUpperCase();
+let on=Date.now()-(u.lastSeen||0)<120000;
+$("status").innerText=on?"online":"last seen "+new Date(u.lastSeen||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+if(unsub)unsub();if(unsub2)unsub2();
 unsub=onSnapshot(query(collection(db,"chats",chatId,"messages"),orderBy("time")),snap=>{
 $("msgs").innerHTML="";
-snap.forEach(d=>{let m=d.data();
-$("msgs").innerHTML+=`<div class="${m.from===me.uid?'me':'them'}">${m.text}</div>`});
-$("msgs").scrollTop=99999;
+snap.forEach(d=>{let m=d.data(),t=m.time?m.time.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):"";
+$("msgs").innerHTML+=`<div class="${m.from===me.uid?'me':'them'}">${esc(m.text)}<div class="time">${t} ${m.from===me.uid?'✓✓':''}</div></div>`});
+$("msgs").scrollTop=99999;});
+unsub2=onSnapshot(doc(db,"chats",chatId),s=>{
+let ty=s.data()?.typing?.[other];
+if(ty&&Date.now()-ty<3000)$("status").innerText="typing...";
 });
 };
+window.typing=()=>setDoc(doc(db,"chats",chatId),{typing:{[me.uid]:Date.now()}},{merge:true});
 window.back=()=>{$("chat").style.display="none";$("home").style.display="block";loadUsers()};
-window.send=async()=>{
-if(!$("text").value.trim())return;
+window.send=async()=>{if(!$("text").value.trim())return;
 await addDoc(collection(db,"chats",chatId,"messages"),{text:$("text").value,from:me.uid,time:serverTimestamp()});
-$("text").value="";
-};
+$("text").value="";};
 </script></body></html>
