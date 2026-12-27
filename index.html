@@ -16,36 +16,35 @@ input,textarea{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:1p
 nav span{cursor:pointer}.page{display:none}.page.active{display:block}
 .chatItem{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer}.bubble{max-width:75%;padding:11px 14px;border-radius:18px;margin:7px;background:#e9e9e9;color:#111}
 .me{background:#ffcc00;margin-left:auto}.them{margin-right:auto}#chatBox{height:55vh;overflow:auto;padding:10px}
-#login{position:fixed;inset:0;background:linear-gradient(#111,#333);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;z-index:20;text-align:center}
+#loginScreen{position:fixed;inset:0;background:linear-gradient(#111,#333);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;z-index:20;text-align:center}
 .hidden{display:none!important}
 </style></head><body>
 
-<div id="login"><h1 style="font-size:52px">NM <span style="color:#ffcc00">CHAT</span></h1>
+<div id="loginScreen"><h1 style="font-size:52px">NM <span style="color:#ffcc00">CHAT</span></h1>
 <p>Feed • Stories • Chats</p><br>
 <input id="nameInput" placeholder="Your name"><input id="userInput" placeholder="Username e.g. nathan">
 <button onclick="doLogin()">Create Account / Login</button>
 <button id="installBtn" style="margin-top:12px;background:#fff;display:none">📲 INSTALL APP</button></div>
 
-<header><div class="logo">NM <span>CHAT</span></div><div>
-<button onclick="document.body.classList.toggle('dark');localStorage.nm_dark=document.body.classList.contains('dark')">🌙</button></div></header>
+<header><div class="logo">NM <span>CHAT</span></div>
+<button onclick="document.body.classList.toggle('dark');localStorage.nm_dark=document.body.classList.contains('dark')">🌙</button></header>
 
-<main id="home" class="page active">
-<div class="stories" id="stories"></div>
+<main id="home" class="page active"><div class="stories" id="stories"></div>
 <div class="card"><b>Create Post</b><textarea id="caption" placeholder="What's happening?"></textarea>
-<input type="file" id="photo" accept="image/*"><button onclick="post()">Post</button></div>
+<input type="file" id="photo" accept="image/*"><button onclick="makePost()">Post</button></div>
 <div id="feed"></div></main>
 
 <main id="chats" class="page"><div class="card"><h2>Chats 💬</h2><div id="chatList"></div></div>
-<div class="card hidden" id="chatRoom"><button onclick="chatRoom.classList.add('hidden')">← Back</button>
+<div class="card hidden" id="chatRoom"><button onclick="document.getElementById('chatRoom').classList.add('hidden')">← Back</button>
 <h3 id="chatTitle" style="margin:10px"></h3><div id="chatBox"></div>
-<div class="row"><input id="msg" placeholder="Message..."><button onclick="send()">Send</button></div></div></main>
+<div class="row"><input id="msgInput" placeholder="Message..."><button onclick="sendMsg()">Send</button></div></div></main>
 
 <main id="profile" class="page"><div class="card" style="text-align:center">
-<div class="avatar" id="pAvatar">😎</div><h2 id="pName"></h2><p class="small" id="pUser"></p>
-<p style="margin:14px"><b id="following">0</b> Following &nbsp; <b>128</b> Followers &nbsp; <b id="postCount">0</b> Posts</p>
-<button onclick="logout()">Logout</button></div><div id="myPosts"></div></main>
+<div class="avatar">😎</div><h2 id="pName"></h2><p class="small" id="pUser"></p>
+<p style="margin:14px"><b id="followingCount">0</b> Following &nbsp; <b>128</b> Followers &nbsp; <b id="postCount">0</b> Posts</p>
+<button onclick="logout()">Logout</button></div></main>
 
-<nav><span onclick="show('home')">🏠</span><span onclick="show('chats')">💬</span><span onclick="show('profile')">👤</span></nav>
+<nav><span onclick="showPage('home')">🏠</span><span onclick="showPage('chats')">💬</span><span onclick="showPage('profile')">👤</span></nav>
 
 <script>
 let me=JSON.parse(localStorage.nm_me||'null');
@@ -56,36 +55,40 @@ const people=[{name:'Aisha',user:'aisha_zm',emoji:'👩🏾'},{name:'Brian',user
 if(localStorage.nm_dark=='true')document.body.classList.add('dark');
 if(!posts.length)posts=[{name:'Aisha',user:'aisha_zm',emoji:'👩🏾',text:'Lusaka vibes today 🇿🇲🔥',img:'https://picsum.photos/600/400?1',likes:24,comments:['Nice! 🔥']},
 {name:'Brian',user:'brian_k',emoji:'🧑🏾',text:'NM Chat is live! Who is online?',img:'https://picsum.photos/600/400?2',likes:41,comments:['Me! 🙋🏾‍♂️']}];
+const $=id=>document.getElementById(id);
 function save(){localStorage.nm_posts=JSON.stringify(posts);localStorage.nm_follows=JSON.stringify(follows);localStorage.nm_chats=JSON.stringify(chats)}
-function login(){if(!name.value||!user.value)return alert('Enter name and username');
-me={name:name.value,user:user.value};localStorage.nm_me=JSON.stringify(me);start()}
+function doLogin(){let n=$('nameInput').value.trim(),u=$('userInput').value.trim();
+if(!n||!u)return alert('Enter name and username');
+me={name:n,user:u};localStorage.nm_me=JSON.stringify(me);startApp()}
 function logout(){localStorage.removeItem('nm_me');location.reload()}
-function start(){if(!me)return;loginDiv();render()}
-function loginDiv(){document.getElementById('login').style.display='none'}
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function startApp(){$('loginScreen').style.display='none';render()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active')}
 function render(){
-stories.innerHTML=people.map(p=>`<div class="story" onclick="alert('${p.name} story: Hello from NM Chat! 🔥')"><div class="avatar">${p.emoji}</div>${p.name}</div>`).join('');
-feed.innerHTML=posts.map((p,i)=>`<div class="card post"><div class="row"><div class="avatar" style="width:46px;height:46px">${p.emoji||'😎'}</div>
+$('stories').innerHTML=people.map(p=>`<div class="story" onclick="alert('${p.name} story: Hello from NM Chat! 🔥')"><div class="avatar">${p.emoji}</div>${p.name}</div>`).join('');
+$('feed').innerHTML=posts.map((p,i)=>`<div class="card post"><div class="row"><div class="avatar" style="width:46px;height:46px">${p.emoji||'😎'}</div>
 <div><b>${p.name}</b><div class="small">@${p.user}</div></div>
-<button style="margin-left:auto" onclick="follow('${p.user}')">${follows.includes(p.user)?'Following':'Follow'}</button></div>
+<button style="margin-left:auto" onclick="followUser('${p.user}')">${follows.includes(p.user)?'Following':'Follow'}</button></div>
 <p style="margin-top:10px">${p.text}</p>${p.img?`<img src="${p.img}">`:''}
-<div class="actions"><span onclick="like(${i})">❤️ ${p.likes}</span><span onclick="comment(${i})">💬 ${p.comments.length}</span><span onclick="openChat('${p.name}')">✉️</span></div>
+<div class="actions"><span onclick="likePost(${i})">❤️ ${p.likes}</span><span onclick="commentPost(${i})">💬 ${p.comments.length}</span><span onclick="openChat('${p.name}')">✉️</span></div>
 <div class="small">${p.comments.join('<br>')}</div></div>`).join('');
-chatList.innerHTML=people.map(p=>`<div class="chatItem" onclick="openChat('${p.name}')"><div class="avatar" style="width:50px;height:50px">${p.emoji}</div><div><b>${p.name}</b><div class="small">Tap to chat</div></div></div>`).join('');
-pName.textContent=me.name;pUser.textContent='@'+me.user;following.textContent=follows.length;
-postCount.textContent=posts.filter(p=>p.user==me.user).length;save()}
-function follow(u){follows=follows.includes(u)?follows.filter(x=>x!=u):[...follows,u];render()}
-function like(i){posts[i].likes++;render()}
-function comment(i){let c=prompt('Write comment');if(c){posts[i].comments.push(me.name+': '+c);render()}}
-function post(){let file=photo.files[0];let done=img=>{posts.unshift({name:me.name,user:me.user,emoji:'😎',text:caption.value,img,likes:0,comments:[]});caption.value='';render()};
+$('chatList').innerHTML=people.map(p=>`<div class="chatItem" onclick="openChat('${p.name}')"><div class="avatar" style="width:50px;height:50px">${p.emoji}</div><div><b>${p.name}</b><div class="small">Tap to chat</div></div></div>`).join('');
+$('pName').textContent=me.name;$('pUser').textContent='@'+me.user;
+$('followingCount').textContent=follows.length;
+$('postCount').textContent=posts.filter(p=>p.user==me.user).length;save()}
+function followUser(u){follows=follows.includes(u)?follows.filter(x=>x!=u):[...follows,u];render()}
+function likePost(i){posts[i].likes++;render()}
+function commentPost(i){let c=prompt('Write comment');if(c){posts[i].comments.push(me.name+': '+c);render()}}
+function makePost(){let file=$('photo').files[0];
+let done=img=>{posts.unshift({name:me.name,user:me.user,emoji:'😎',text:$('caption').value,img:img,likes:0,comments:[]});$('caption').value='';render()};
 if(file){let r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(file)}else done('')}
-function openChat(n){show('chats');currentChat=n;chatRoom.classList.remove('hidden');chatTitle.textContent=n;drawChat()}
-function drawChat(){chatBox.innerHTML=(chats[currentChat]||[]).map(m=>`<div class="bubble ${m.me?'me':'them'}">${m.text}</div>`).join('');chatBox.scrollTop=99999}
-function send(){if(!msg.value)return;chats[currentChat]=chats[currentChat]||[];
-chats[currentChat].push({me:1,text:msg.value});msg.value='';save();drawChat();
+function openChat(n){showPage('chats');currentChat=n;$('chatRoom').classList.remove('hidden');$('chatTitle').textContent=n;drawChat()}
+function drawChat(){$('chatBox').innerHTML=(chats[currentChat]||[]).map(m=>`<div class="bubble ${m.me?'me':'them'}">${m.text}</div>`).join('');$('chatBox').scrollTop=99999}
+function sendMsg(){let v=$('msgInput').value.trim();if(!v)return;
+chats[currentChat]=chats[currentChat]||[];chats[currentChat].push({me:1,text:v});
+$('msgInput').value='';save();drawChat();
 setTimeout(()=>{chats[currentChat].push({me:0,text:'😂🔥 Nice! Tell me more'});save();drawChat()},900)}
-let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;installBtn.style.display='block'});
-installBtn.onclick=()=>deferred&&deferred.prompt();
+let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').style.display='block'});
+$('installBtn').onclick=()=>deferred&&deferred.prompt();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-if(me)start();
+if(me)startApp();
 </script></body></html>
