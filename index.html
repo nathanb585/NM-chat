@@ -5,20 +5,22 @@
 <meta name="theme-color" content="#0057ff">
 <link rel="icon" href="file_000000000560920e96806ff9e1b7cfb3.png">
 <style>
-*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#0a1128;color:#fff}
+*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#0a1128;color:#fff}#auth,#setup{display:none}
 header{background:#0057ff;padding:14px 16px;font-size:21px;font-weight:bold;display:flex;justify-content:space-between;position:sticky;top:0;z-index:5}
 input,button,textarea{padding:13px;border-radius:25px;border:0;font-size:16px}
 input,textarea{width:100%;background:#16213e;color:#fff}
 button{background:#0057ff;color:#fff;font-weight:bold;padding:13px 18px;cursor:pointer}
 .box{padding:16px;max-width:600px;margin:auto}
 .box input,.box button,.box textarea{width:100%;margin:6px 0;border-radius:12px}
-.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;background:#16213e}.tabs button.on{background:#0057ff}
+.tabs{display:flex;gap:6px;margin:12px 0}.tabs button{flex:1;background:#16213e;padding:12px 4px;font-size:14px}.tabs button.on{background:#0057ff}
 .user{display:flex;gap:12px;align-items:center;background:#111a33;padding:12px;margin:8px 0;border-radius:14px;cursor:pointer}
 .av{width:50px;height:50px;border-radius:50%;background:#0057ff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;flex-shrink:0;position:relative;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
 .dot{width:13px;height:13px;background:#25d366;border:2px solid #111a33;border-radius:50%;position:absolute;right:0;bottom:0}
 small{color:#9fb3d9}.grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{background:#25d366;color:#000;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
+.smallbtn{width:auto!important;padding:9px 13px!important;font-size:14px}
+.green{background:#25d366;color:#000}.grey{background:#33415e}
 #chat{display:none;flex-direction:column;height:calc(100vh - 54px);max-width:720px;margin:auto}
 #chatHead{display:flex;gap:10px;align-items:center;padding:10px;background:#16213e}
 #msgs{flex:1;overflow:auto;padding:14px}
@@ -37,33 +39,48 @@ small{color:#9fb3d9}.grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hi
 #viewStatus{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:30px;font-weight:bold}
 label.chk{display:flex;gap:10px;align-items:center;background:#111a33;padding:12px;margin:6px 0;border-radius:12px}
 label.chk input{width:auto}
+#loading{padding:80px 20px;text-align:center;font-size:24px;font-weight:bold}
 </style></head><body>
 <header><span>💬 NM Chat</span><span id="out" style="font-size:15px"></span></header>
+<div id="loading">💬 NM Chat<br><small>Loading...</small></div>
 
 <div id="auth" class="box"><h2>Welcome to NM Chat</h2>
 <input id="name" placeholder="Your name (for sign up)">
-<input id="email" placeholder="Email">
+<input id="username" placeholder="Choose username e.g. nathan">
+<input id="email" placeholder="Email (private, never shown)">
 <input id="pass" type="password" placeholder="Password">
 <button onclick="signup()">Create account</button>
 <button onclick="login()">Login</button><p id="err"></p></div>
+
+<div id="setup" class="box"><h2>Choose your username</h2>
+<p><small>Friends will find you only with this. No one sees your email.</small></p>
+<input id="setupUser" placeholder="e.g. nathan">
+<button onclick="saveUsername('setupUser')">Save Username</button><p id="setupErr"></p></div>
 
 <div id="home" class="box" style="display:none">
 <h3 id="hi"></h3>
 <div class="tabs">
 <button id="tChats" class="on" onclick="tab('chats')">💬 Chats</button>
+<button id="tFriends" onclick="tab('friends')">👥 Friends <span id="reqBadge"></span></button>
 <button id="tStatus" onclick="tab('status')">⭕ Status</button>
 <button id="tProfile" onclick="tab('profile')">👤 Profile</button>
 </div>
 
 <div id="pChats">
-<input id="search" placeholder="🔍 Search people..." oninput="render()">
-<button onclick="showGroup()">👥 New Group</button>
+<button onclick="showGroup()">👥 New Group (friends only)</button>
 <div id="groupBox" style="display:none">
-<input id="gname" placeholder="Group name">
-<div id="gmembers"></div>
-<button onclick="createGroup()">Create Group</button>
-</div>
+<input id="gname" placeholder="Group name"><div id="gmembers"></div>
+<button onclick="createGroup()">Create Group</button></div>
 <div id="list"></div>
+</div>
+
+<div id="pFriends" style="display:none">
+<h3>Find by username</h3>
+<input id="search" placeholder="@username">
+<button onclick="findUser()">🔍 Search</button>
+<div id="found"></div>
+<h3>Friend Requests</h3><div id="requests"></div>
+<h3>My Friends</h3><div id="friendList"></div>
 </div>
 
 <div id="pStatus" style="display:none">
@@ -75,11 +92,12 @@ label.chk input{width:auto}
 
 <div id="pProfile" style="display:none;text-align:center">
 <div class="av" id="myAv" style="width:110px;height:110px;margin:auto;font-size:42px">?</div>
+<h3 id="myUser"></h3>
 <input type="file" id="pfile" accept="image/*" onchange="setPhoto(this)">
 <input id="pname" placeholder="Your name">
+<input id="pusername" placeholder="Username">
 <input id="pabout" placeholder="About">
-<button onclick="saveProfile()">Save Profile</button>
-<p id="pok"></p>
+<button onclick="saveProfile()">Save Profile</button><p id="pok"></p>
 </div>
 </div>
 
@@ -87,9 +105,7 @@ label.chk input{width:auto}
 <div id="chatHead"><button onclick="back()" style="border-radius:50%;width:44px;height:44px;padding:0">←</button>
 <div class="av" id="av">?</div>
 <div class="grow"><b id="who"></b><br><small id="status"></small></div></div>
-<div id="msgs"></div>
-<div id="emoji"></div>
-<div id="replyBar"></div>
+<div id="msgs"></div><div id="emoji"></div><div id="replyBar"></div>
 <div class="row">
 <button onclick="toggleEmoji()">😀</button>
 <button onclick="document.getElementById('file').click()">📷</button>
@@ -98,83 +114,139 @@ label.chk input{width:auto}
 <button id="mic" onclick="voice()">🎤</button>
 <button onclick="send()">➤</button>
 </div></div>
-
 <div id="viewStatus" onclick="this.style.display='none'"></div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,setDoc,getDoc,updateDoc,collection,getDocs,addDoc,query,where,orderBy,onSnapshot,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,setDoc,getDoc,updateDoc,deleteDoc,collection,addDoc,query,where,orderBy,onSnapshot,serverTimestamp,getDocs}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyD2WO6Fxs4LKaJFiBdUBDsilE49V_P2oX4",authDomain:"nm-chat-835e1.firebaseapp.com",projectId:"nm-chat-835e1",storageBucket:"nm-chat-835e1.firebasestorage.app",messagingSenderId:"634809480739",appId:"1:634809480739:web:9f143a4ae38959574f2396"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-let me=null,myData={},chatId=null,other=null,chatData=null,unsub=null,unsub2=null,users={},chats=[],replyText="",rec=null,chunks=[];
+let me=null,myData={},chatId=null,other=null,chatData=null,unsub=null,unsub2=null,users={},chats=[],reqs=[],replyText="",rec=null,chunks=[];
 const $=id=>document.getElementById(id),esc=s=>(s||"").replace(/</g,"&lt;");
+const cleanU=s=>s.trim().toLowerCase().replace(/^@/,"").replace(/[^a-z0-9_.]/g,"");
 const avHtml=(u,ring)=>`<div class="av ${ring?'statusRing':''}">${u?.photo?`<img src="${u.photo}">`:esc((u?.name||"?")[0].toUpperCase())}${u&&Date.now()-(u.lastSeen||0)<120000?'<div class="dot"></div>':''}</div>`;
 const tm=t=>t?new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):"";
+const pair=(a,b)=>[a,b].sort().join("_");
+const friendIds=()=>reqs.filter(r=>r.status=="accepted").map(r=>r.members.find(x=>x!=me.uid));
+const isFriend=id=>friendIds().includes(id);
 
-window.signup=async()=>{try{let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);
-await setDoc(doc(db,"users",r.user.uid),{name:$("name").value||"NM User",email:$("email").value,about:"Hey there! I am using NM Chat",lastSeen:Date.now()})}catch(e){$("err").innerText=e.message}};
+async function usernameFree(u){
+let s=await getDocs(query(collection(db,"users"),where("username","==",u)));
+return s.empty||s.docs[0].id==me?.uid;
+}
+window.signup=async()=>{try{
+let u=cleanU($("username").value);
+if(u.length<3)return $("err").innerText="Username must be 3+ letters";
+let taken=await getDocs(query(collection(db,"users"),where("username","==",u)));
+if(!taken.empty)return $("err").innerText="@"+u+" is already taken";
+let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);
+await setDoc(doc(db,"users",r.user.uid),{name:$("name").value||u,username:u,about:"Hey there! I am using NM Chat",lastSeen:Date.now()});
+}catch(e){$("err").innerText=e.message}};
 window.login=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("pass").value)}catch(e){$("err").innerText=e.message}};
 window.logout=()=>signOut(auth);
+window.saveUsername=async(id)=>{
+let u=cleanU($(id).value);
+if(u.length<3)return alert("Username must be 3+ letters");
+if(!await usernameFree(u))return alert("@"+u+" is already taken");
+await setDoc(doc(db,"users",me.uid),{username:u},{merge:true});alert("Saved @"+u+" ✅")};
 
 onAuthStateChanged(auth,async u=>{
-if(!u){$("auth").style.display="block";$("home").style.display="none";$("chat").style.display="none";$("out").innerText="";return}
-me=u;let s=await getDoc(doc(db,"users",u.uid));
-if(!s.exists())await setDoc(doc(db,"users",u.uid),{name:u.email.split("@")[0],email:u.email,about:"Hey there! I am using NM Chat",lastSeen:Date.now()});
-$("auth").style.display="none";$("home").style.display="block";
+$("loading").style.display="none";
+if(!u){$("auth").style.display="block";$("home").style.display="none";$("setup").style.display="none";$("chat").style.display="none";$("out").innerText="";return}
+me=u;$("auth").style.display="none";
+let s=await getDoc(doc(db,"users",u.uid));
+if(!s.exists())await setDoc(doc(db,"users",u.uid),{name:"NM User",about:"Hey there! I am using NM Chat",lastSeen:Date.now()});
 $("out").innerHTML='<a href="#" onclick="logout()" style="color:#fff">Logout</a>';
 setInterval(()=>setDoc(doc(db,"users",me.uid),{lastSeen:Date.now()},{merge:true}),20000);
 setDoc(doc(db,"users",me.uid),{lastSeen:Date.now()},{merge:true});
 onSnapshot(collection(db,"users"),snap=>{users={};snap.forEach(d=>users[d.id]=d.data());myData=users[me.uid]||{};
-$("hi").innerText="Hi, "+(myData.name||u.email);
-$("pname").value=myData.name||"";$("pabout").value=myData.about||"";
+if(!myData.username){$("setup").style.display="block";$("home").style.display="none";return}
+$("setup").style.display="none";
+if($("chat").style.display!="flex")$("home").style.display="block";
+$("hi").innerHTML="Hi, "+esc(myData.name)+" <small>@"+esc(myData.username)+"</small>";
+$("myUser").innerText="@"+myData.username;
+$("pname").value=myData.name||"";$("pusername").value=myData.username||"";$("pabout").value=myData.about||"";
 $("myAv").innerHTML=myData.photo?`<img src="${myData.photo}">`:esc((myData.name||"?")[0].toUpperCase());
-render();renderGroupMembers();});
+renderAll();});
+onSnapshot(query(collection(db,"friendRequests"),where("members","array-contains",me.uid)),snap=>{
+reqs=[];snap.forEach(d=>reqs.push({id:d.id,...d.data()}));renderAll();});
 onSnapshot(query(collection(db,"chats"),where("members","array-contains",me.uid)),snap=>{
 chats=[];snap.forEach(d=>chats.push({id:d.id,...d.data()}));
-chats.sort((a,b)=>(b.lastTime||0)-(a.lastTime||0));render();});
+chats.sort((a,b)=>(b.lastTime||0)-(a.lastTime||0));renderAll();});
 onSnapshot(query(collection(db,"statuses"),orderBy("time","desc")),snap=>{
-let html="";snap.forEach(d=>{let s=d.data();if(Date.now()-s.time<86400000)
-html+=`<div class="user" onclick="viewSt('${d.id}')">${avHtml(users[s.uid],1)}<div><b>${esc(s.name)}</b><br><small>${tm(s.time)}</small></div></div>`;window["st_"+d.id]=s});
-$("statusList").innerHTML=html||"<p>No status yet</p>";});
+let html="";snap.forEach(d=>{let s=d.data();
+if(Date.now()-s.time<86400000&&(s.uid==me.uid||isFriend(s.uid)))
+{html+=`<div class="user" onclick="viewSt('${d.id}')">${avHtml(users[s.uid],1)}<div><b>${esc(s.name)}</b><br><small>${tm(s.time)}</small></div></div>`;window["st_"+d.id]=s}});
+$("statusList").innerHTML=html||"<p>No status from friends yet</p>";});
 });
 window.viewSt=id=>{let s=window["st_"+id];let v=$("viewStatus");v.style.display="flex";v.style.background=s.color;v.innerHTML=esc(s.text)+"<br><small style='color:#fff'>"+esc(s.name)+"</small>"};
-window.tab=t=>{["chats","status","profile"].forEach(x=>{$("p"+x[0].toUpperCase()+x.slice(1)).style.display=x==t?"block":"none";$("t"+x[0].toUpperCase()+x.slice(1)).className=x==t?"on":""})};
+window.tab=t=>{["chats","friends","status","profile"].forEach(x=>{$("p"+x[0].toUpperCase()+x.slice(1)).style.display=x==t?"block":"none";$("t"+x[0].toUpperCase()+x.slice(1)).className=x==t?"on":""})};
 
-window.render=()=>{
-if(!me)return;let q=$("search").value.toLowerCase(),html="",seen=new Set();
+window.findUser=async()=>{
+let u=cleanU($("search").value);if(!u)return;
+let s=await getDocs(query(collection(db,"users"),where("username","==",u)));
+if(s.empty)return $("found").innerHTML="<p>No user @"+esc(u)+" found</p>";
+let d=s.docs[0],user=d.data();
+if(d.id==me.uid)return $("found").innerHTML="<p>That's you 😄</p>";
+let r=reqs.find(x=>x.members.includes(d.id));
+let btn=isFriend(d.id)?`<button class="smallbtn green" onclick="openUser('${d.id}')">Chat</button>`:
+r&&r.from==me.uid?`<button class="smallbtn grey">Request sent ⏳</button>`:
+r?`<button class="smallbtn green" onclick="acceptReq('${r.id}')">Accept</button>`:
+`<button class="smallbtn" onclick="sendReq('${d.id}')">Add Friend</button>`;
+$("found").innerHTML=`<div class="user">${avHtml(user)}<div class="grow"><b>${esc(user.name)}</b><br><small>@${esc(user.username)}</small></div>${btn}</div>`;};
+window.sendReq=async uid=>{
+await setDoc(doc(db,"friendRequests",pair(me.uid,uid)),{from:me.uid,to:uid,members:[me.uid,uid],status:"pending",time:Date.now()});
+$("found").innerHTML="<p>Request sent ⏳ Wait for them to accept.</p>"};
+window.acceptReq=id=>updateDoc(doc(db,"friendRequests",id),{status:"accepted"});
+window.declineReq=id=>deleteDoc(doc(db,"friendRequests",id));
+
+function renderAll(){if(!me||!myData.username)return;renderChats();renderFriends();renderGroupMembers()}
+window.renderChats=()=>{
+let html="";
 chats.forEach(c=>{
-let isG=c.isGroup,oid=isG?null:c.members.find(x=>x!=me.uid),u=users[oid]||{};
-let title=isG?c.name:(u.name||"User");if(!title.toLowerCase().includes(q))return;seen.add(oid);
+let isG=c.isGroup,oid=isG?null:c.members.find(x=>x!=me.uid);
+if(!isG&&!isFriend(oid))return;
+let u=users[oid]||{},title=isG?c.name:(u.name||"User");
 let unread=c.lastFrom&&c.lastFrom!=me.uid&&(c.lastTime||0)>((c.reads||{})[me.uid]||0);
 html+=`<div class="user" onclick="openChat('${c.id}')">${isG?'<div class="av">👥</div>':avHtml(u)}
-<div class="grow"><b>${esc(title)}</b><div class="ell"><small>${esc(c.lastText||"")}</small></div></div>
+<div class="grow"><b>${esc(title)}</b> ${isG?"":"<small>@"+esc(u.username||"")+"</small>"}
+<div class="ell"><small>${esc(c.lastText||"Tap to chat")}</small></div></div>
 <div><small>${tm(c.lastTime)}</small>${unread?'<div class="badge">!</div>':''}</div></div>`});
-Object.keys(users).forEach(id=>{let u=users[id];
-if(id!=me.uid&&!seen.has(id)&&u.name.toLowerCase().includes(q))
-html+=`<div class="user" onclick="openUser('${id}')">${avHtml(u)}<div><b>${esc(u.name)}</b><br><small>${esc(u.about||u.email)}</small></div></div>`});
-$("list").innerHTML=html||"<p>No people found. Tell a friend to sign up!</p>";};
-
-window.renderGroupMembers=()=>{$("gmembers").innerHTML=Object.keys(users).filter(id=>id!=me.uid)
-.map(id=>`<label class="chk"><input type="checkbox" class="gm" value="${id}"> ${esc(users[id].name)}</label>`).join("")};
+$("list").innerHTML=html||"<p>No chats yet. Go to Friends, search a @username, send request.</p>";};
+window.renderFriends=()=>{
+let incoming=reqs.filter(r=>r.status=="pending"&&r.to==me.uid);
+$("reqBadge").innerText=incoming.length?"("+incoming.length+")":"";
+$("requests").innerHTML=incoming.map(r=>{let u=users[r.from]||{};return `<div class="user">${avHtml(u)}
+<div class="grow"><b>${esc(u.name)}</b><br><small>@${esc(u.username||"")}</small></div>
+<button class="smallbtn green" onclick="acceptReq('${r.id}')">Accept</button>
+<button class="smallbtn grey" onclick="declineReq('${r.id}')">✖</button></div>`}).join("")||"<p>No new requests</p>";
+$("friendList").innerHTML=friendIds().map(id=>{let u=users[id]||{};return `<div class="user" onclick="openUser('${id}')">${avHtml(u)}
+<div><b>${esc(u.name)}</b><br><small>@${esc(u.username||"")} • ${esc(u.about||"")}</small></div></div>`}).join("")||"<p>No friends yet</p>";};
+window.renderGroupMembers=()=>{$("gmembers").innerHTML=friendIds()
+.map(id=>`<label class="chk"><input type="checkbox" class="gm" value="${id}"> ${esc(users[id]?.name||"")} <small>@${esc(users[id]?.username||"")}</small></label>`).join("")||"<p>Add friends first</p>"};
 window.showGroup=()=>$("groupBox").style.display=$("groupBox").style.display=="none"?"block":"none";
 window.createGroup=async()=>{let mem=[...document.querySelectorAll(".gm:checked")].map(x=>x.value);
-if(!$("gname").value||!mem.length)return alert("Add group name and pick people");
+if(!$("gname").value||!mem.length)return alert("Add group name and pick friends");
 let r=await addDoc(collection(db,"chats"),{isGroup:true,name:$("gname").value,members:[me.uid,...mem],lastText:"Group created",lastTime:Date.now(),lastFrom:me.uid,reads:{}});
 $("groupBox").style.display="none";openChat(r.id)};
 
-window.openUser=async uid=>{let id=[me.uid,uid].sort().join("_");
-await setDoc(doc(db,"chats",id),{isGroup:false,members:[me.uid,uid]},{merge:true});openChat(id)};
-
+window.openUser=async uid=>{
+if(!isFriend(uid))return alert("You can chat only after your friend request is accepted");
+let id=pair(me.uid,uid);
+await setDoc(doc(db,"chats",id),{isGroup:false,members:[me.uid,uid]},{merge:true});
+if(!chats.find(c=>c.id==id))chats.push({id,isGroup:false,members:[me.uid,uid]});
+openChat(id)};
 window.openChat=id=>{
 chatId=id;chatData=chats.find(c=>c.id==id)||{};
 other=chatData.isGroup?null:(chatData.members||[]).find(x=>x!=me.uid);
+if(other&&!isFriend(other))return alert("Not friends yet");
 let u=users[other]||{};
 $("home").style.display="none";$("chat").style.display="flex";
 $("who").innerText=chatData.isGroup?chatData.name:(u.name||"Chat");
 $("av").innerHTML=chatData.isGroup?"👥":(u.photo?`<img src="${u.photo}">`:esc((u.name||"?")[0].toUpperCase()));
-$("status").innerText=chatData.isGroup?(chatData.members||[]).map(x=>users[x]?.name||"").join(", "):
-(Date.now()-(u.lastSeen||0)<120000?"online":"last seen "+tm(u.lastSeen));
+$("status").innerText=chatData.isGroup?(chatData.members||[]).map(x=>"@"+(users[x]?.username||"")).join(", "):
+"@"+(u.username||"")+" • "+(Date.now()-(u.lastSeen||0)<120000?"online":"last seen "+tm(u.lastSeen));
 setDoc(doc(db,"chats",chatId),{reads:{[me.uid]:Date.now()}},{merge:true});
 if(unsub)unsub();if(unsub2)unsub2();
 unsub=onSnapshot(query(collection(db,"chats",chatId,"messages"),orderBy("time")),snap=>{
@@ -192,20 +264,18 @@ $("msgs").scrollTop=99999;
 setDoc(doc(db,"chats",chatId),{reads:{[me.uid]:Date.now()}},{merge:true});});
 unsub2=onSnapshot(doc(db,"chats",chatId),s=>{chatData={id:chatId,...s.data()};
 let ty=Object.entries(chatData.typing||{}).find(([k,v])=>k!=me.uid&&Date.now()-v<3000);
-if(ty)$("status").innerText=(chatData.isGroup?(users[ty[0]]?.name+" "):"")+"typing...";});
-};
+if(ty)$("status").innerText=(chatData.isGroup?(users[ty[0]]?.name+" "):"")+"typing...";});};
 window.setReply=t=>{replyText=t;$("replyBar").style.display="block";$("replyBar").innerHTML="↩️ "+esc(t)+' <span onclick="clearReply()" style="float:right">✖</span>';$("text").focus()};
 window.clearReply=()=>{replyText="";$("replyBar").style.display="none"};
 window.delMsg=id=>updateDoc(doc(db,"chats",chatId,"messages",id),{deleted:true,text:"",image:"",audio:""});
 window.typing=()=>setDoc(doc(db,"chats",chatId),{typing:{[me.uid]:Date.now()}},{merge:true});
-window.back=()=>{$("chat").style.display="none";$("home").style.display="block";render()};
+window.back=()=>{$("chat").style.display="none";$("home").style.display="block";renderAll()};
 
 async function pushMsg(data,preview){
 await addDoc(collection(db,"chats",chatId,"messages"),{...data,from:me.uid,reply:replyText,time:serverTimestamp()});
 await setDoc(doc(db,"chats",chatId),{lastText:preview,lastTime:Date.now(),lastFrom:me.uid},{merge:true});
 clearReply();}
 window.send=async()=>{if(!$("text").value.trim())return;let t=$("text").value;$("text").value="";await pushMsg({text:t},t)};
-
 function shrink(file,size,cb){let img=new Image();img.onload=()=>{let c=document.createElement("canvas");
 let r=Math.min(1,size/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;
 c.getContext("2d").drawImage(img,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.7))};
@@ -213,26 +283,9 @@ img.src=URL.createObjectURL(file)}
 window.sendPhoto=input=>{if(input.files[0])shrink(input.files[0],800,async d=>await pushMsg({text:"",image:d},"📷 Photo"))};
 window.setPhoto=input=>{if(input.files[0])shrink(input.files[0],256,async d=>{
 await setDoc(doc(db,"users",me.uid),{photo:d},{merge:true});$("pok").innerText="Photo saved ✅"})};
-window.saveProfile=async()=>{await setDoc(doc(db,"users",me.uid),{name:$("pname").value,about:$("pabout").value},{merge:true});$("pok").innerText="Saved ✅"};
-window.postStatus=async()=>{if(!$("stext").value.trim())return;
-await addDoc(collection(db,"statuses"),{uid:me.uid,name:myData.name,text:$("stext").value,color:$("scolor").value,time:Date.now()});
-$("stext").value="";alert("Status posted ✅")};
-
-window.voice=async()=>{
-if(rec&&rec.state=="recording"){rec.stop();$("mic").innerText="🎤";return}
-try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});
-rec=new MediaRecorder(stream);chunks=[];
-rec.ondataavailable=e=>chunks.push(e.data);
-rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());
-let r=new FileReader();r.onload=async()=>await pushMsg({text:"",audio:r.result},"🎤 Voice note");
-r.readAsDataURL(new Blob(chunks,{type:rec.mimeType}))};
-rec.start();$("mic").innerText="⏹️";setTimeout(()=>{if(rec.state=="recording")voice()},60000);
-}catch(e){alert("Allow microphone to send voice notes")}};
-
-$("emoji").innerHTML="😀😂😍😎😭😡👍👎🙏🔥❤️💙🎉😴🤔👏💯✅".split(/(?=[\u{1F300}-\u{1FAFF}\u2600-\u27BF])/u)
-.map(e=>`<span onclick="addEmoji('${e}')">${e}</span>`).join("");
-window.toggleEmoji=()=>$("emoji").style.display=$("emoji").style.display=="block"?"none":"block";
-window.addEmoji=e=>$("text").value+=e;
-</script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
-</body></html>
+window.saveProfile=async()=>{
+let u=cleanU($("pusername").value);
+if(u.length<3||!await usernameFree(u))return $("pok").innerText="Username taken or too short";
+await setDoc(doc(db,"users",me.uid),{name:$("pname").value,username:u,about:$("pabout").value},{merge:true});
+$("pok").innerText="Saved ✅"};
+window.postSta
