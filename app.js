@@ -143,3 +143,17 @@ rec.start();$("mic").innerText="⏹️";setTimeout(()=>{if(rec.state=="recording
 $("emoji").innerHTML="😀😂😍😎😭😡👍👎🙏🔥❤️💙🎉😴🤔👏💯✅".split(/(?=[\u{1F300}-\u{1FAFF}\u2600-\u27BF])/u).map(e=>`<span onclick="addEmoji('${e}')">${e}</span>`).join("");
 window.toggleEmoji=()=>$("emoji").style.display=$("emoji").style.display=="block"?"none":"block";
 window.addEmoji=e=>$("text").value+=e;
+// Notifications
+let seenChats={},firstSnap=true;
+document.addEventListener('click',()=>{if('Notification' in window&&Notification.permission=='default')Notification.requestPermission()},{once:true});
+onAuthStateChanged(auth,u=>{if(!u)return;
+onSnapshot(query(collection(db,"chats"),where("members","array-contains",u.uid)),snap=>{
+snap.forEach(d=>{let c=d.data();
+if(!firstSnap&&c.lastFrom&&c.lastFrom!=u.uid&&(c.lastTime||0)>(seenChats[d.id]||0)&&chatId!=d.id){
+let sender=c.isGroup?c.name:(users[c.lastFrom]?.name||"NM Chat");
+if('Notification' in window&&Notification.permission=='granted'){
+try{new Notification(sender,{body:c.lastText||"New message",icon:"file_000000000560920e96806ff9e1b7cfb3.png"})}catch(e){}
+}
+}
+seenChats[d.id]=c.lastTime||0;});
+firstSnap=false;});});
