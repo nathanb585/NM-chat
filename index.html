@@ -4,55 +4,10 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0057ff">
 <link rel="icon" href="file_000000000560920e96806ff9e1b7cfb3.png">
-<style>
-*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#0a1128;color:#fff}#auth,#setup{display:none}
-header{background:#0057ff;padding:14px 16px;font-size:21px;font-weight:bold;display:flex;justify-content:space-between;position:sticky;top:0;z-index:5}
-input,button,textarea{padding:13px;border-radius:25px;border:0;font-size:16px}
-input,textarea{width:100%;background:#16213e;color:#fff}
-button{background:#0057ff;color:#fff;font-weight:bold;padding:13px 18px;cursor:pointer}
-.box{padding:16px;max-width:600px;margin:auto}
-.box input,.box button,.box textarea{width:100%;margin:6px 0;border-radius:12px}
-.tabs{display:flex;gap:6px;margin:12px 0}.tabs button{flex:1;background:#16213e;padding:12px 4px;font-size:14px}.tabs button.on{background:#0057ff}
-.user{display:flex;gap:12px;align-items:center;background:#111a33;padding:12px;margin:8px 0;border-radius:14px;cursor:pointer}
-.av{width:50px;height:50px;border-radius:50%;background:#0057ff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;flex-shrink:0;position:relative;overflow:hidden}
-.av img{width:100%;height:100%;object-fit:cover}
-.dot{width:13px;height:13px;background:#25d366;border:2px solid #111a33;border-radius:50%;position:absolute;right:0;bottom:0}
-small{color:#9fb3d9}.grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge{background:#25d366;color:#000;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
-.smallbtn{width:auto!important;padding:9px 13px!important;font-size:14px}
-.green{background:#25d366;color:#000}.grey{background:#33415e}
-#chat{display:none;flex-direction:column;height:calc(100vh - 54px);max-width:720px;margin:auto}
-#chatHead{display:flex;gap:10px;align-items:center;padding:10px;background:#16213e}
-#msgs{flex:1;overflow:auto;padding:14px}
-.me,.them{padding:9px 12px;margin:6px 0;border-radius:12px;max-width:80%;width:fit-content;word-break:break-word}
-.me{background:#0057ff;margin-left:auto}.them{background:#16213e}
-.me img,.them img{max-width:230px;border-radius:10px;display:block}
-.time{font-size:11px;color:#cfe0ff;text-align:right;margin-top:3px}
-.quote{background:rgba(0,0,0,.25);padding:6px;border-radius:8px;font-size:13px;margin-bottom:5px}
-.act{font-size:13px;cursor:pointer;margin-left:8px}
-.row{display:flex;gap:6px;padding:9px;background:#16213e;align-items:center}
-.row button{border-radius:50%;width:48px;height:48px;padding:0;flex-shrink:0}
-#emoji{display:none;padding:10px;background:#16213e;font-size:24px;line-height:1.7}
-#emoji span{cursor:pointer}
-#replyBar{display:none;padding:8px 12px;background:#0f2a66;font-size:14px}
-.statusRing{border:3px solid #25d366}
-#viewStatus{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:30px;font-weight:bold}
-label.chk{display:flex;gap:10px;align-items:center;background:#111a33;padding:12px;margin:6px 0;border-radius:12px}
-label.chk input{width:auto}
-#loading{position:fixed;inset:0;background:#fff;color:#0057ff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#loading img{width:96px;height:96px;border-radius:22px}
-#loading h1{margin:14px 0 4px;font-size:28px}
-.spin{width:34px;height:34px;border:4px solid #dbe7ff;border-top-color:#0057ff;border-radius:50%;animation:sp .8s linear infinite;margin-top:22px}
-@keyframes sp{to{transform:rotate(360deg)}}
-#loading .from{position:absolute;bottom:34px;color:#65676b;font-size:14px;text-align:center}
-#loading .from b{color:#0057ff;font-size:17px}
-</style></head><body>
+<link rel="stylesheet" href="style.css?v=5">
+</head><body>
 <header><span>💬 NM Chat</span><span id="out" style="font-size:15px"></span></header>
-<div id="loading">
-<img src="file_000000000560920e96806ff9e1b7cfb3.png">
-<h1>NM Chat</h1><div class="spin"></div>
-<div class="from">from<br><b>NM</b></div>
-</div>
+<div id="loading"><img src="file_000000000560920e96806ff9e1b7cfb3.png"><h1>NM Chat</h1><div class="spin"></div><div class="from">from<br><b>NM</b></div></div>
 <div id="auth" class="box"><h2>Welcome to NM Chat</h2>
 <input id="name" placeholder="Your name (for sign up)">
 <input id="username" placeholder="Choose username e.g. nathan">
@@ -63,58 +18,40 @@ label.chk input{width:auto}
 <div id="setup" class="box"><h2>Choose your username</h2>
 <p><small>Friends will find you only with this. No one sees your email.</small></p>
 <input id="setupUser" placeholder="e.g. nathan">
-<button onclick="saveUsername('setupUser')">Save Username</button><p id="setupErr"></p></div>
-<div id="home" class="box" style="display:none">
-<h3 id="hi"></h3>
+<button onclick="saveUsername('setupUser')">Save Username</button></div>
+<div id="home" class="box" style="display:none"><h3 id="hi"></h3>
 <div class="tabs">
 <button id="tChats" class="on" onclick="tab('chats')">💬 Chats</button>
 <button id="tFriends" onclick="tab('friends')">👥 Friends <span id="reqBadge"></span></button>
 <button id="tStatus" onclick="tab('status')">⭕ Status</button>
-<button id="tProfile" onclick="tab('profile')">👤 Profile</button>
-</div>
-<div id="pChats">
-<button onclick="showGroup()">👥 New Group (friends only)</button>
-<div id="groupBox" style="display:none">
-<input id="gname" placeholder="Group name"><div id="gmembers"></div>
-<button onclick="createGroup()">Create Group</button></div>
-<div id="list"></div></div>
-<div id="pFriends" style="display:none">
-<h3>Find by username</h3>
-<input id="search" placeholder="@username">
-<button onclick="findUser()">🔍 Search</button>
-<div id="found"></div>
-<h3>Friend Requests</h3><div id="requests"></div>
+<button id="tProfile" onclick="tab('profile')">👤 Profile</button></div>
+<div id="pChats"><button onclick="showGroup()">👥 New Group (friends only)</button>
+<div id="groupBox" style="display:none"><input id="gname" placeholder="Group name"><div id="gmembers"></div>
+<button onclick="createGroup()">Create Group</button></div><div id="list"></div></div>
+<div id="pFriends" style="display:none"><h3>Find by username</h3>
+<input id="search" placeholder="@username"><button onclick="findUser()">🔍 Search</button>
+<div id="found"></div><h3>Friend Requests</h3><div id="requests"></div>
 <h3>My Friends</h3><div id="friendList"></div></div>
 <div id="pStatus" style="display:none">
 <textarea id="stext" placeholder="Type your status..."></textarea>
 <input type="color" id="scolor" value="#0057ff" style="height:50px;padding:4px">
-<button onclick="postStatus()">Post Status</button>
-<div id="statusList"></div></div>
+<button onclick="postStatus()">Post Status</button><div id="statusList"></div></div>
 <div id="pProfile" style="display:none;text-align:center">
 <div class="av" id="myAv" style="width:110px;height:110px;margin:auto;font-size:42px">?</div>
-<h3 id="myUser"></h3>
-<input type="file" id="pfile" accept="image/*" onchange="setPhoto(this)">
-<input id="pname" placeholder="Your name">
-<input id="pusername" placeholder="Username">
-<input id="pabout" placeholder="About">
-<button onclick="saveProfile()">Save Profile</button><p id="pok"></p></div>
-</div>
-<div id="chat">
-<div id="chatHead"><button onclick="back()" style="border-radius:50%;width:44px;height:44px;padding:0">←</button>
-<div class="av" id="av">?</div>
-<div class="grow"><b id="who"></b><br><small id="status"></small></div></div>
+<h3 id="myUser"></h3><input type="file" id="pfile" accept="image/*" onchange="setPhoto(this)">
+<input id="pname" placeholder="Your name"><input id="pusername" placeholder="Username">
+<input id="pabout" placeholder="About"><button onclick="saveProfile()">Save Profile</button><p id="pok"></p></div></div>
+<div id="chat"><div id="chatHead">
+<button onclick="back()" style="border-radius:50%;width:44px;height:44px;padding:0">←</button>
+<div class="av" id="av">?</div><div class="grow"><b id="who"></b><br><small id="status"></small></div></div>
 <div id="msgs"></div><div id="emoji"></div><div id="replyBar"></div>
-<div class="row">
-<button onclick="toggleEmoji()">😀</button>
+<div class="row"><button onclick="toggleEmoji()">😀</button>
 <button onclick="document.getElementById('file').click()">📷</button>
 <input type="file" id="file" accept="image/*" hidden onchange="sendPhoto(this)">
 <input id="text" placeholder="Message" oninput="typing()" onkeydown="if(event.key=='Enter')send()">
-<button id="mic" onclick="voice()">🎤</button>
-<button onclick="send()">➤</button>
-</div></div>
+<button id="mic" onclick="voice()">🎤</button><button onclick="send()">➤</button></div></div>
 <div id="viewStatus" onclick="this.style.display='none'"></div>
-<script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,setDoc,getDoc,updateDoc,deleteDoc,collection,addDoc,query,where,orderBy,onSnapshot,serverTimestamp,getDocs}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyD2WO6Fxs4LKaJFiBdUBDsilE49V_P2oX4",authDomain:"nm-chat-835e1.firebase
+<script>setTimeout(()=>{document.getElementById('loading').style.display='none';if(document.getElementById('home').style.display!='block'&&document.getElementById('setup').style.display!='block')document.getElementById('auth').style.display='block'},4000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script type="module" src="app.js?v=5"></script>
+</body></html>
